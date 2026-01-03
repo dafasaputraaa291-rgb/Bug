@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Always Dilzx Pro - WhatsApp Bug Simulator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #ff0000;
+            --primary-dark: #990000;
+            --secondary: #00ccff;
+            --bg-dark: #0a0a14;
+            --bg-darker: #05050a;
+            --text: #ffffff;
+            --text-dim: #aaaaaa;
+            --success: #00ff88;
+            --warning: #ffaa00;
+            --danger: #ff4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+        
+        body {
+            background: radial-gradient(circle at center, var(--bg-darker), #000);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: linear-gradient(
+                to bottom,
+                transparent 50%,
+                rgba(0, 255, 255, 0.03) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 9999;
+            opacity: 0.5;
+        }
+        
+        .glitch-effect {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 9998;
+            background: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1IiBoZWlnaHQ9IjUiPgo8cmVjdCB3aWR0aD0iNSIgaGVpZ2h0PSI1IiBmaWxsPSIjMDAwIj48L3JlY3Q+CjxwYXRoIGQ9Ik0wIDVMNSAwWk02IDRMNCA2Wk0tMSAxIiBzdHJva2U9IiNmMDAiIHN0cm9rZS13aWR0aD0iMSI+PC9wYXRoPgo8L3N2Zz4=');
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background-color: rgba(10, 10, 20, 0.85);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 
+                0 0 30px rgba(255, 0, 0, 0.3),
+                0 0 60px rgba(0, 100, 255, 0.2),
+                inset 0 0 20px rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .container::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #ff0000, #00ccff, #ff0000, #00ccff);
+            z-index: -1;
+            border-radius: 17px;
+            animation: borderGlow 4s linear infinite;
+        }
+        
+        @keyframes borderGlow {
+            0% { opacity: 0.5; }
+            50% { opacity: 0.8; }
+            100% { opacity: 0.5; }
+        }
+        
+        .header {
+            background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+            padding: 15px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::after {
+            content: 'ALWAYS DILZX PRO';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.1);
+            font-size: 3em;
+            font-weight: bold;
+            letter-spacing: 5px;
+            pointer-events: none;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: 900;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+            position: relative;
+            z-index: 2;
+        }
+        
+        .header .subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 5px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 20px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-bottom: 1px solid rgba(255, 0, 0, 0.2);
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--success);
+            box-shadow: 0 0 5px var(--success);
+            animation: pulse 1.5s infinite;
+        }
+        
+        .status-indicator.offline {
+            background-color: var(--danger);
+            box-shadow: 0 0 5px var(--danger);
+        }
+        
+        .main-content {
+            display: flex;
+            min-height: 500px;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background-color: rgba(15, 15, 25, 0.9);
+            padding: 20px;
+            border-right: 1px solid rgba(255, 0, 0, 0.2);
+        }
+        
+        .nav-menu {
+            list-style: none;
+        }
+        
+        .nav-item {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .nav-item.active, .nav-item:hover {
+            background: linear-gradient(90deg, rgba(255, 0, 0, 0.3), rgba(0, 100, 255, 0.1));
+            border-left: 3px solid var(--primary);
+        }
+        
+        .content-area {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .tab-content {
+            display: none;
+            flex: 1;
+        }
+        
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, rgba(30, 30, 50, 0.8), rgba(10, 10, 20, 0.9));
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid rgba(255, 0, 0, 0.2);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .stat-title {
+            font-size: 14px;
+            color: var(--text-dim);
+            margin-bottom: 10px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        .target-input-section {
+            background-color: rgba(20, 20, 30, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(0, 100, 255, 0.2);
+        }
+        
+        .section-title {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: var(--text-dim);
+        }
+        
+        .phone-input {
+            display: flex;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .phone-input span {
+            padding: 12px 15px;
+            background-color: rgba(255, 0, 0, 0.3);
+            color: var(--text);
+            font-size: 14px;
+        }
+        
+        .phone-input input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 12px 15px;
+            color: var(--text);
+            font-size: 16px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .phone-input input:focus {
+            outline: none;
+        }
+        
+        .bug-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .bug-card {
+            background: linear-gradient(135deg, rgba(40, 40, 60, 0.8), rgba(20, 20, 40, 0.9));
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .bug-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(255, 0, 0, 0.2);
+            border-color: var(--primary);
+        }
+        
+        .bug-card.selected {
+            background: linear-gradient(135deg, rgba(255, 0, 0, 0.2), rgba(100, 0, 0, 0.3));
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.3);
+        }
+        
+        .bug-icon {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+        
+        .bug-name {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .bug-desc {
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+        
+        .execute-section {
+            background-color: rgba(20, 20, 30, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .progress-container {
+            margin-bottom: 20px;
+        }
+        
+        .progress-bar {
+            height: 20px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 10px;
+            transition: width 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: var(--text-dim);
+        }
+        
+        .execute-btn {
+            padding: 15px 30px;
+            background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+            border: none;
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s;
+            width: 100%;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .execute-btn:hover:not(:disabled) {
+            background: linear-gradient(90deg, #ff3333, #aa0000);
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+            transform: translateY(-2px);
+        }
+        
+        .execute-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .log-container {
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            border: 1px solid rgba(0, 100, 255, 0.2);
+            height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-dim);
+        }
+        
+        .log-entry.success {
+            color: var(--success);
+        }
+        
+        .log-entry.error {
+            color: var(--danger);
+        }
+        
+        .log-entry.warning {
+            color: var(--warning);
+        }
+        
+        .log-entry.info {
+            color: var(--secondary);
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 15px;
+            font-size: 12px;
+            color: var(--text-dim);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            background-color: rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+        
+        .modal-content {
+            background: linear-gradient(135deg, rgba(20, 20, 40, 0.95), rgba(10, 10, 20, 0.98));
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 0 50px rgba(255, 0, 0, 0.3);
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            position: relative;
+        }
+        
+        .modal-header {
+            font-size: 24px;
+            color: var(--primary);
+            margin-bottom: 20px;
+            text-align: center;
+            text-transform: uppercase;
+        }
+        
+        .login-form input {
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 15px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 16px;
+        }
+        
+        .login-form input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+            border: none;
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .login-btn:hover {
+            background: linear-gradient(90deg, #ff3333, #aa0000);
+        }
+        
+        .error-message {
+            color: var(--danger);
+            font-size: 14px;
+            text-align: center;
+            margin-top: 10px;
+            min-height: 20px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background: linear-gradient(90deg, rgba(255, 0, 0, 0.9), rgba(100, 0, 0, 0.9));
+            border-radius: 8px;
+            color: var(--text);
+            font-weight: bold;
+            z-index: 10001;
+            transform: translateX(150%);
+            transition: transform 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 0, 0, 0.2);
+            }
+            
+            .bug-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+            
+            .dashboard-stats {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="scanlines"></div>
+    <div class="glitch-effect" id="glitchEffect"></div>
+    
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">ALWAYS DILZX PRO</div>
+            <p style="color: var(--text-dim); text-align: center; margin-bottom: 20px;">Silakan login untuk mengakses simulator bug WhatsApp (Hiburan Semata)</p>
+            <div class="login-form">
+                <input type="text" id="username" placeholder="Username" autocomplete="off">
+                <input type="password" id="password" placeholder="Password" autocomplete="off">
+                <button class="login-btn" id="loginBtn">MASUK KE SISTEM</button>
+                <div class="error-message" id="errorMessage"></div>
+            </div>
+            <div style="margin-top: 20px; font-size: 12px; color: var(--text-dim); text-align: center;">
+                <p>Kredensial Default:</p>
+                <p>Username: <span style="color: var(--primary)">admin</span></p>
+                <p>Password: <span style="color: var(--primary)">dilzx123</span></p>
+            </div>
+            <div style="margin-top: 20px; padding: 15px; background-color: rgba(255, 0, 0, 0.1); border-radius: 8px; font-size: 12px; color: #ff9999;">
+                <i class="fas fa-exclamation-triangle"></i> PERINGATAN: Ini hanyalah simulasi hiburan semata. Tidak ada fungsi nyata untuk meretas atau mengakses WhatsApp orang lain.
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+    
+    <!-- Main App (hidden until login) -->
+    <div id="appContainer" class="container hidden">
+        <div class="header">
+            <h1>Always Dilzx Pro v2.0</h1>
+            <div class="subtitle">WHATSAPP BUG SIMULATION SYSTEM</div>
+        </div>
+        
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-indicator" id="connectionStatus"></div>
+                <span>STATUS: <span id="statusText">TERHUBUNG</span></span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-shield-alt"></i>
+                <span>MODE: <span id="modeText">STEALTH</span></span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-user-secret"></i>
+                <span>IDENTITY: <span id="identityText">ANONYMOUS</span></span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-clock"></i>
+                <span>SESSION: <span id="sessionTimer">00:00:00</span></span>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="sidebar">
+                <ul class="nav-menu">
+                    <li class="nav-item active" data-tab="dashboard">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </li>
+                    <li class="nav-item" data-tab="target">
+                        <i class="fas fa-crosshairs"></i>
+                        <span>Target Selection</span>
+                    </li>
+                    <li class="nav-item" data-tab="bugs">
+                        <i class="fas fa-bug"></i>
+                        <span>Bug Arsenal</span>
+                    </li>
+                    <li class="nav-item" data-tab="execute">
+                        <i class="fas fa-play-circle"></i>
+                        <span>Execute Attack</span>
+                    </li>
+                    <li class="nav-item" data-tab="logs">
+                        <i class="fas fa-terminal"></i>
+                        <span>System Logs</span>
+                    </li>
+                    <li class="nav-item" data-tab="settings">
+                        <i class="fas fa-cog"></i>
+                        <span>Settings</span>
+                    </li>
+                </ul>
+                
+                <div style="margin-top: 30px; padding: 15px; background-color: rgba(0, 0, 0, 0.5); border-radius: 8px;">
+                    <h4 style="color: var(--primary); margin-bottom: 10px;">Quick Stats</h4>
+                    <div style="font-size: 12px; color: var(--text-dim);">
+                        <p>Bugs Loaded: <span style="color: var(--success);">12</span></p>
+                        <p>Targets Today: <span style="color: var(--warning);">3</span></p>
+                        <p>Success Rate: <span style="color: var(--success);">100%</span></p>
+                        <p>Stealth Level: <span style="color: var(--secondary);">MAX</span></p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="content-area">
+                <!-- Dashboard Tab -->
+                <div class="tab-content active" id="dashboard-tab">
+                    <h2 class="section-title"><i class="fas fa-tachometer-alt"></i> System Dashboard</h2>
+                    
+                    <div class="dashboard-stats">
+                        <div class="stat-card">
+                            <div class="stat-title">Active Targets</div>
+                            <div class="stat-value" id="activeTargets">1</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-title">Bug Success Rate</div>
+                            <div class="stat-value" id="successRate">100%</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-title">System Status</div>
+                            <div class="stat-value" style="color: var(--success);">OPERATIONAL</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-title">Detection Risk</div>
+                            <div class="stat-value" style="color: var(--warning);">0.01%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="target-input-section">
+                        <h3 class="section-title"><i class="fas fa-crosshairs"></i> Quick Target Selection</h3>
+                        
+                        <div class="input-group">
+                            <label for="targetNumber">Target Phone Number</label>
+                            <div class="phone-input">
+                                <span>+62</span>
+                                <input type="text" id="targetNumber" value="85779177985" maxlength="12">
+                            </div>
+                        </div>
+                        
+                        <div class="input-group">
+                            <label for="targetName">Target Name (Optional)</label>
+                            <input type="text" id="targetName" placeholder="Enter target name" style="width: 100%; padding: 12px; background-color: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white;">
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 20px; padding: 15px; background-color: rgba(255, 0, 0, 0.1); border-radius: 8px; border: 1px solid rgba(255, 0, 0, 0.3);">
+                        <h4 style="color: var(--primary); margin-bottom: 10px;"><i class="fas fa-exclamation-triangle"></i> Important Notice</h4>
+                        <p style="font-size: 14px; color: var(--text-dim);">
+                            This is a simulation for entertainment purposes only. The system does not actually hack, exploit, or compromise any WhatsApp accounts or devices. All visual effects and logs are simulated.
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- Target Selection Tab -->
+                <div class="tab-content" id="target-tab">
+                    <h2 class="section-title"><i class="fas fa-crosshairs"></i> Target Selection & Analysis</h2>
+                    
+                    <div class="input-group">
+                        <label for="targetNumber2">Enter Target Phone Number</label>
+                        <div class="phone-input">
+                            <span>+62</span>
+                            <input type="text" id="targetNumber2" value="85779177985" maxlength="12">
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 20px; display: flex; gap: 15px;">
+                        <button class="execute-btn" style="width: auto; padding: 10px 20px;" id="analyzeBtn">
+                            <i class="fas fa-search"></i> Analyze Target
+                        </button>
+                        <button class="execute-btn" style="width: auto; padding: 10px 20px; background: linear-gradient(90deg, var(--secondary), #0066cc);" id="randomTargetBtn">
+                            <i class="fas fa-random"></i> Random Target
+                        </button>
+                    </div>
+                    
+                    <div style="margin-top: 20px; background-color: rgba(0, 0, 0, 0.5); border-radius: 8px; padding: 15px;">
+                        <h4 style="color: var(--secondary); margin-bottom: 10px;">Target Analysis Results</h4>
+                        <div id="targetAnalysis" style="font-size: 14px; color: var(--text-dim);">
+                            <p>No target analyzed yet. Click "Analyze Target" to begin.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Bugs Arsenal Tab -->
+                <div class="tab-content" id="bugs-tab">
+                    <h2 class="section-title"><i class="fas fa-bug"></i> Bug Arsenal</h2>
+                    <p style="margin-bottom: 20px; color: var(--text-dim);">Select a bug from the arsenal below. Each bug has different effects and success rates.</p>
+                    
+                    <div class="bug-grid" id="bugGrid">
+                        <!-- Bug cards will be generated here by JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Execute Attack Tab -->
+                <div class="tab-content" id="execute-tab">
+                    <h2 class="section-title"><i class="fas fa-play-circle"></i> Execute Bug Attack</h2>
+                    
+                    <div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h4 style="color: var(--text);">Selected Bug: <span id="selectedBugName" style="color: var(--primary);">Force Close WA</span></h4>
+                            <p style="color: var(--text-dim); font-size: 14px;" id="selectedBugDesc">Forces WhatsApp to close immediately on target device.</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <p style="color: var(--text-dim); font-size: 14px;">Target: <span id="executeTarget" style="color: var(--warning);">+6285779177985</span></p>
+                        </div>
+                    </div>
+                    
+                    <div class="execute-section">
+                        <div class="progress-container">
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="progressFill"></div>
+                            </div>
+                            <div class="progress-text">
+                                <span>Attack Progress</span>
+                                <span id="progressPercent">0%</span>
+                            </div>
+                        </div>
+                        
+                        <button class="execute-btn" id="executeAttackBtn">
+                            <i class="fas fa-bolt"></i> EXECUTE BUG ATTACK
+                        </button>
+                    </div>
+                    
+                    <div class="log-container" id="attackLogs">
+                        <div class="log-entry info">[SYSTEM] Bug attack system ready.</div>
+                        <div class="log-entry info">[SYSTEM] Select a bug and target to begin attack.</div>
+                    </div>
+                </div>
+                
+                <!-- System Logs Tab -->
+                <div class="tab-content" id="logs-tab">
+                    <h2 class="section-title"><i class="fas fa-terminal"></i> System Logs</h2>
+                    
+                    <div style="margin-bottom: 15px; display: flex; gap: 10px;">
+                        <button class="execute-btn" style="width: auto; padding: 8px 15px; font-size: 14px;" id="clearLogsBtn">
+                            <i class="fas fa-trash"></i> Clear Logs
+                        </button>
+                        <button class="execute-btn" style="width: auto; padding: 8px 15px; font-size: 14px; background: linear-gradient(90deg, var(--secondary), #0066cc);" id="exportLogsBtn">
+                            <i class="fas fa-download"></i> Export Logs
+                        </button>
+                    </div>
+                    
+                    <div class="log-container" id="systemLogs">
+                        <div class="log-entry info">[SYSTEM] Always Dilzx Pro v2.0 initialized.</div>
+                        <div class="log-entry info">[SYSTEM] User authentication successful.</div>
+                        <div class="log-entry info">[SYSTEM] Loading bug arsenal... 12 bugs loaded.</div>
+                        <div class="log-entry info">[SYSTEM] Stealth mode activated.</div>
+                        <div class="log-entry success">[SECURITY] Connection encrypted. No detection risk.</div>
+                        <div class="log-entry info">[SYSTEM] Ready for operations.</div>
+                    </div>
+                </div>
+                
+                <!-- Settings Tab -->
+                <div class="tab-content" id="settings-tab">
+                    <h2 class="section-title"><i class="fas fa-cog"></i> System Settings</h2>
+                    
+                    <div style="background-color: rgba(0, 0, 0, 0.5); border-radius: 8px; padding: 20px; margin-bottom: 20px;">
+                        <h4 style="color: var(--text); margin-bottom: 15px;">Interface Settings</h4>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 8px; color: var(--text-dim);">Theme Color</label>
+                            <div style="display: flex; gap: 10px;">
+                                <button class="theme-btn" data-color="red" style="width: 30px; height: 30px; border-radius: 50%; background-color: #ff0000; border: none; cursor: pointer;"></button>
+                                <button class="theme-btn" data-color="blue" style="width: 30px; height: 30px; border-radius: 50%; background-color: #00aaff; border: none; cursor: pointer;"></button>
+                                <button class="theme-btn" data-color="green" style="width: 30px; height: 30px; border-radius: 50%; background-color: #00ff88; border: none; cursor: pointer;"></button>
+                                <button class="theme-btn" data-color="purple" style="width: 30px; height: 30px; border-radius: 50%; background-color: #aa00ff; border: none; cursor: pointer;"></button>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 8px; color: var(--text-dim);">Stealth Mode</label>
+                            <label class="switch">
+                                <input type="checkbox" id="stealthMode" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 8px; color: var(--text-dim);">Sound Effects</label>
+                            <label class="switch">
+                                <input type="checkbox" id="soundEffects" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div style="background-color: rgba(0, 0, 0, 0.5); border-radius: 8px; padding: 20px;">
+                        <h4 style="color: var(--text); margin-bottom: 15px;">System Information</h4>
+                        <div style="font-size: 14px; color: var(--text-dim);">
+                            <p>Version: Always Dilzx Pro v2.0</p>
+                            <p>Build Date: 2023-10-15</p>
+                            <p>Status: <span style="color: var(--success);">Operational</span></p>
+                            <p>License: Entertainment Only</p>
+                            <p>Developer: Anonymous</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            &copy; 2023 Always Dilzx Pro - WhatsApp Bug Simulator | FOR ENTERTAINMENT PURPOSES ONLY
+        </div>
+    </div>
+
+    <script>
+        // Login credentials
+        const validUsername = "admin";
+        const validPassword = "dilzx123";
+        
+        // Application state
+        const appState = {
+            currentTab: 'dashboard',
+            selectedBug: 'forceClose',
+            targetNumber: '85779177985',
+            isExecuting: false,
+            progress: 0,
+            sessionStart: null,
+            logs: [],
+            bugs: [
+                { id: 'forceClose', name: 'Force Close WA', desc: 'Forces WhatsApp to close immediately on target device.', icon: 'fas fa-times-circle', risk: 'Low' },
+                { id: 'alwaysDilzx', name: 'Always Dilzx', desc: 'Permanent bug that continuously disrupts WhatsApp functionality.', icon: 'fas fa-infinity', risk: 'High' },
+                { id: 'unlimitedCrash', name: 'Unlimited Crash', desc: 'Causes WhatsApp to crash repeatedly upon opening.', icon: 'fas fa-bomb', risk: 'Medium' },
+                { id: 'spamNotif', name: 'Spam Notification', desc: 'Floods target with endless notifications.', icon: 'fas fa-bell', risk: 'Low' },
+                { id: 'accountLock', name: 'Account Lock', desc: 'Simulates account lockout on target device.', icon: 'fas fa-lock', risk: 'High' },
+                { id: 'batteryDrain', name: 'Battery Drain', desc: 'Rapidly drains battery when WhatsApp is open.', icon: 'fas fa-battery-quarter', risk: 'Medium' },
+                { id: 'dataWipe', name: 'Data Wipe', desc: 'Simulates deletion of WhatsApp data.', icon: 'fas fa-trash', risk: 'Critical' },
+                { id: 'messageLoop', name: 'Message Loop', desc: 'Causes messages to send repeatedly.', icon: 'fas fa-redo', risk: 'Medium' },
+                { id: 'uiGlitch', name: 'UI Glitch', desc: 'Creates visual glitches in WhatsApp interface.', icon: 'fas fa-ghost', risk: 'Low' },
+                { id: 'slowMo', name: 'Slow Motion', desc: 'Makes WhatsApp extremely slow and unresponsive.', icon: 'fas fa-tachometer-alt', risk: 'Low' },
+                { id: 'phantomCall', name: 'Phantom Call', desc: 'Initiates fake calls to the target.', icon: 'fas fa-phone', risk: 'Medium' },
+                { id: 'audioBug', name: 'Audio Bug', desc: 'Corrupts audio in calls and voice messages.', icon: 'fas fa-volume-up', risk: 'Medium' }
+            ]
+        };
+        
+        // DOM elements
+        const loginModal = document.getElementById('loginModal');
+        const appContainer = document.getElementById('appContainer');
+        const loginBtn = document.getElementById('loginBtn');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const errorMessage = document.getElementById('errorMessage');
+        const notification = document.getElementById('notification');
+        const glitchEffect = document.getElementById('glitchEffect');
+        
+        // Initialize application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Auto-focus username on load
+            usernameInput.focus();
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Generate bug cards
+            generateBugCards();
+            
+            // Initialize session timer
+            startSessionTimer();
+        });
+        
+        // Set up all event listeners
+        function setupEventListeners() {
+            // Login
+            loginBtn.addEventListener('click', handleLogin);
+            passwordInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') handleLogin();
+            });
+            
+            // Navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const tab = this.getAttribute('data-tab');
+                    switchTab(tab);
+                    
+                    // Update active state
+                    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+            
+            // Target number sync
+            const targetInputs = document.querySelectorAll('input[id^="targetNumber"]');
+            targetInputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    appState.targetNumber = this.value;
+                    // Update all target inputs
+                    targetInputs.forEach(inp => inp.value = this.value);
+                    updateExecuteTarget();
+                });
+            });
+            
+            // Analyze target button
+            document.getElementById('analyzeBtn').addEventListener('click', analyzeTarget);
+            
+            // Random target button
+            document.getElementById('randomTargetBtn').addEventListener('click', generateRandomTarget);
+            
+            // Execute attack button
+            document.getElementById('executeAttackBtn').addEventListener('click', executeAttack);
+            
+            // Clear logs button
+            document.getElementById('clearLogsBtn').addEventListener('click', clearLogs);
+            
+            // Export logs button
+            document.getElementById('exportLogsBtn').addEventListener('click', exportLogs);
+            
+            // Theme buttons
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const color = this.getAttribute('data-color');
+                    changeTheme(color);
+                });
+            });
+        }
+        
+        // Handle login
+        function handleLogin() {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+            
+            if (username === validUsername && password === validPassword) {
+                // Successful login
+                loginModal.classList.add('hidden');
+                appContainer.classList.remove('hidden');
+                
+                // Show welcome notification
+                showNotification('Login successful. Welcome to Always Dilzx Pro v2.0!', 'success');
+                
+                // Add login log
+                addLog('User authentication successful.', 'system', 'success');
+                
+                // Start connection status animation
+                startConnectionAnimation();
+                
+            } else {
+                // Failed login
+                errorMessage.textContent = "Username atau password salah!";
+                usernameInput.value = "";
+                passwordInput.value = "";
+                usernameInput.focus();
+                
+                // Trigger glitch effect
+                triggerGlitchEffect();
+            }
+        }
+        
+        // Switch between tabs
+        function switchTab(tabId) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(`${tabId}-tab`).classList.add('active');
+            appState.currentTab = tabId;
+            
+            // Update logs if needed
+            if (tabId === 'logs') {
+                updateLogsDisplay();
+            }
+        }
+        
+        // Generate bug cards
+        function generateBugCards() {
+            const bugGrid = document.getElementById('bugGrid');
+            bugGrid.innerHTML = '';
+            
+            appState.bugs.forEach(bug => {
+                const bugCard = document.createElement('div');
+                bugCard.className = 'bug-card';
+                if (bug.id === appState.selectedBug) {
+                    bugCard.classList.add('selected');
+                }
+                
+                bugCard.innerHTML = `
+                    <div class="bug-icon"><i class="${bug.icon}"></i></div>
+                    <div class="bug-name">${bug.name}</div>
+                    <div class="bug-desc">${bug.desc}</div>
+                    <div style="margin-top: 10px; font-size: 11px; color: ${getRiskColor(bug.risk)}">Risk: ${bug.risk}</div>
+                `;
+                
+                bugCard.addEventListener('click', () => selectBug(bug.id));
+                bugGrid.appendChild(bugCard);
+            });
+        }
+        
+        // Select a bug
+        function selectBug(bugId) {
+            appState.selectedBug = bugId;
+            
+            // Update UI
+            document.querySelectorAll('.bug-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            event.target.closest('.bug-card').classList.add('selected');
+            
+            // Update selected bug info
+            const selectedBug = appState.bugs.find(b => b.id === bugId);
+            document.getElementById('selectedBugName').textContent = selectedBug.name;
+            document.getElementById('selectedBugDesc').textContent = selectedBug.desc;
+            
+            // Add log
+            addLog(`Bug selected: ${selectedBug.name}`, 'system', 'info');
+            
+            // Show notification
+            showNotification(`${selectedBug.name} bug selected. Ready for execution.`, 'info');
+        }
+        
+        // Analyze target
+        function analyzeTarget() {
+            const targetNumber = document.getElementById('targetNumber2').value;
+            const analysisDiv = document.getElementById('targetAnalysis');
+            
+            // Show analyzing animation
+            analysisDiv.innerHTML = '<p><i class="fas fa-spinner fa-spin"></i> Analyzing target... This may take a few seconds.</p>';
+            
+            // Simulate analysis after delay
+            setTimeout(() => {
+                const isOnline = Math.random() > 0.3;
+                const lastSeen = isOnline ? 'Online now' : `${Math.floor(Math.random() * 24)} hours ago`;
+                const riskLevel = Math.random() > 0.7 ? 'High' : (Math.random() > 0.4 ? 'Medium' : 'Low');
+                
+                analysisDiv.innerHTML = `
+                    <p><span style="color: ${isOnline ? '#00ff88' : '#ffaa00'}">●</span> Status: ${isOnline ? 'Online' : 'Offline'}</p>
+                    <p>Last Seen: ${lastSeen}</p>
+                    <p>Device: ${getRandomDevice()}</p>
+                    <p>WhatsApp Version: ${getRandomVersion()}</p>
+                    <p>Vulnerability: ${riskLevel} risk</p>
+                    <p>Recommended Bug: ${getRecommendedBug(riskLevel)}</p>
+                    <p style="margin-top: 10px; color: #00ccff;">Target analysis complete. Ready for bug deployment.</p>
+                `;
+                
+                // Add log
+                addLog(`Target analysis completed for +62${targetNumber}. Risk level: ${riskLevel}.`, 'system', 'info');
+                
+                // Show notification
+                showNotification(`Target analysis complete. Vulnerability: ${riskLevel}.`, 'info');
+                
+            }, 2000);
+        }
+        
+        // Generate random target
+        function generateRandomTarget() {
+            const prefixes = ['812', '813', '814', '815', '816', '817', '818', '819', '852', '853', '878', '881'];
+            const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+            const suffix = Math.floor(10000000 + Math.random() * 90000000);
+            const randomNumber = prefix + suffix.toString().substring(0, 8);
+            
+            // Update all target inputs
+            document.querySelectorAll('input[id^="targetNumber"]').forEach(input => {
+                input.value = randomNumber;
+            });
+            
+            appState.targetNumber = randomNumber;
+            updateExecuteTarget();
+            
+            // Add log
+            addLog(`Random target generated: +62${randomNumber}`, 'system', 'info');
+            
+            // Show notification
+            showNotification(`Random target generated: +62${randomNumber}`, 'info');
+        }
+        
+        // Execute attack
+        function executeAttack() {
+            if (appState.isExecuting) return;
+            
+            appState.isExecuting = true;
+            const executeBtn = document.getElementById('executeAttackBtn');
+            const progressFill = document.getElementById('progressFill');
+            const progressPercent = document.getElementById('progressPercent');
+            const attackLogs = document.getElementById('attackLogs');
+            
+            // Disable button
+            executeBtn.disabled = true;
+            executeBtn.innerHTML = '<i class="fas fa-cog fa-spin"></i> EXECUTING...';
+            
+            // Clear previous logs
+            attackLogs.innerHTML = '';
+            
+            // Get selected bug
+            const selectedBug = appState.bugs.find(b => b.id === appState.selectedBug);
+            
+            // Add initial log
+            addAttackLog(`[SYSTEM] Initializing ${selectedBug.name} bug attack...`, 'info');
+            addAttackLog(`[SYSTEM] Target: +62${appState.targetNumber}`, 'info');
+            addAttackLog(`[SYSTEM] Starting attack sequence...`, 'info');
+            
+            // Simulate attack progress
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 10;
+                if (progress > 100) progress = 100;
+                
+                // Update progress bar
+                progressFill.style.width = `${progress}%`;
+                progressPercent.textContent = `${Math.round(progress)}%`;
+                
+                // Add logs at certain progress points
+                if (progress > 10 && progress < 15) {
+                    addAttackLog('[SYSTEM] Establishing connection to target...', 'info');
+                }
+                if (progress > 25 && progress < 30) {
+                    addAttackLog('[SYSTEM] Bypassing WhatsApp security...', 'warning');
+                }
+                if (progress > 40 && progress < 45) {
+                    addAttackLog('[SYSTEM] Injecting bug payload...', 'info');
+                    triggerGlitchEffect();
+                }
+                if (progress > 60 && progress < 65) {
+                    addAttackLog('[SYSTEM] Payload delivered successfully.', 'success');
+                }
+                if (progress > 80 && progress < 85) {
+                    addAttackLog('[SYSTEM] Activating bug on target device...', 'info');
+                }
+                
+                // Complete attack
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    
+                    // Add success logs
+                    addAttackLog('[SYSTEM] Bug attack completed successfully!', 'success');
+                    addAttackLog(`[SYSTEM] ${selectedBug.name} has been deployed to target.`, 'success');
+                    addAttackLog('[SYSTEM] Cleaning up traces...', 'info');
+                    addAttackLog('[SYSTEM] Attack completed. Target compromised.', 'success');
+                    
+                    // Update button
+                    executeBtn.disabled = false;
+                    executeBtn.innerHTML = '<i class="fas fa-bolt"></i> ATTACK COMPLETE';
+                    
+                    // Reset after delay
+                    setTimeout(() => {
+                        executeBtn.innerHTML = '<i class="fas fa-bolt"></i> EXECUTE BUG ATTACK';
+                        progressFill.style.width = '0%';
+                        progressPercent.textContent = '0%';
+                        appState.isExecuting = false;
+                    }, 3000);
+                    
+                    // Show notification
+                    showNotification(`Bug attack successful! ${selectedBug.name} deployed to target.`, 'success');
+                    
+                    // Add to system logs
+                    addLog(`${selectedBug.name} bug successfully deployed to +62${appState.targetNumber}`, 'attack', 'success');
+                    
+                    // Update stats
+                    updateStats();
+                }
+            }, 200);
+        }
+        
+        // Add log to attack logs
+        function addAttackLog(message, type) {
+            const attackLogs = document.getElementById('attackLogs');
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}`;
+            logEntry.textContent = message;
+            attackLogs.appendChild(logEntry);
+            attackLogs.scrollTop = attackLogs.scrollHeight;
+        }
+        
+        // Add log to system logs
+        function addLog(message, source = 'system', type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = {
+                timestamp,
+                source,
+                type,
+                message
+            };
+            
+            appState.logs.push(logEntry);
+            
+            // Update logs display if on logs tab
+            if (appState.currentTab === 'logs') {
+                updateLogsDisplay();
+            }
+        }
+        
+        // Update logs display
+        function updateLogsDisplay() {
+            const systemLogs = document.getElementById('systemLogs');
+            systemLogs.innerHTML = '';
+            
+            // Show last 20 logs
+            const recentLogs = appState.logs.slice(-20);
+            
+            recentLogs.forEach(log => {
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry ${log.type}`;
+                logEntry.textContent = `[${log.timestamp}] [${log.source.toUpperCase()}] ${log.message}`;
+                systemLogs.appendChild(logEntry);
+            });
+            
+            systemLogs.scrollTop = systemLogs.scrollHeight;
+        }
+        
+        // Clear logs
+        function clearLogs() {
+            appState.logs = [];
+            updateLogsDisplay();
+            showNotification('System logs cleared.', 'info');
+        }
+        
+        // Export logs
+        function exportLogs() {
+            showNotification('Log export feature is simulated. In a real system, logs would be downloaded.', 'info');
+        }
+        
+        // Update execute target display
+        function updateExecuteTarget() {
+            document.getElementById('executeTarget').textContent = `+62${appState.targetNumber}`;
+        }
+        
+        // Start session timer
+        function startSessionTimer() {
+            appState.sessionStart = new Date();
+            
+            setInterval(() => {
+                const now = new Date();
+                const diff = Math.floor((now - appState.sessionStart) / 1000);
+                
+                const hours = Math.floor(diff / 3600);
+                const minutes = Math.floor((diff % 3600) / 60);
+                const seconds = diff % 60;
+                
+                document.getElementById('sessionTimer').textContent = 
+                    `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+        
+        // Start connection animation
+        function startConnectionAnimation() {
+            const statusIndicator = document.getElementById('connectionStatus');
+            const statusText = document.getElementById('statusText');
+            
+            // Simulate connection status changes
+            setInterval(() => {
+                if (Math.random() > 0.95) {
+                    // Simulate connection issue
+                    statusIndicator.classList.add('offline');
+                    statusText.textContent = 'RECONNECTING';
+                    statusText.style.color = 'var(--warning)';
+                    
+                    setTimeout(() => {
+                        statusIndicator.classList.remove('offline');
+                        statusText.textContent = 'TERHUBUNG';
+                        statusText.style.color = 'var(--success)';
+                    }, 2000);
+                }
+            }, 10000);
+        }
+        
+        // Show notification
+        function showNotification(message, type = 'info') {
+            notification.textContent = message;
+            notification.className = 'notification';
+            
+            // Set color based on type
+            if (type === 'success') {
+                notification.style.background = 'linear-gradient(90deg, rgba(0, 255, 136, 0.9), rgba(0, 150, 80, 0.9))';
+            } else if (type === 'error') {
+                notification.style.background = 'linear-gradient(90deg, rgba(255, 68, 68, 0.9), rgba(150, 0, 0, 0.9))';
+            } else if (type === 'warning') {
+                notification.style.background = 'linear-gradient(90deg, rgba(255, 170, 0, 0.9), rgba(150, 100, 0, 0.9))';
+            } else {
+                notification.style.background = 'linear-gradient(90deg, rgba(0, 200, 255, 0.9), rgba(0, 100, 150, 0.9))';
+            }
+            
+            notification.classList.add('show');
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Trigger glitch effect
+        function triggerGlitchEffect() {
+            glitchEffect.style.opacity = '0.7';
+            glitchEffect.style.animation = 'glitch 0.3s linear';
+            
+            setTimeout(() => {
+                glitchEffect.style.opacity = '0';
+                glitchEffect.style.animation = '';
+            }, 300);
+        }
+        
+        // Change theme color
+        function changeTheme(color) {
+            const root = document.documentElement;
+            
+            switch(color) {
+                case 'blue':
+                    root.style.setProperty('--primary', '#00aaff');
+                    root.style.setProperty('--primary-dark', '#0066cc');
+                    break;
+                case 'green':
+                    root.style.setProperty('--primary', '#00ff88');
+                    root.style.setProperty('--primary-dark', '#00aa55');
+                    break;
+                case 'purple':
+                    root.style.setProperty('--primary', '#aa00ff');
+                    root.style.setProperty('--primary-dark', '#6600aa');
+                    break;
+                default: // red
+                    root.style.setProperty('--primary', '#ff0000');
+                    root.style.setProperty('--primary-dark', '#990000');
+            }
+            
+            showNotification(`Theme changed to ${color} mode.`, 'info');
+        }
+        
+        // Update stats
+        function updateStats() {
+            const activeTargets = document.getElementById('activeTargets');
+            const current = parseInt(activeTargets.textContent);
+            activeTargets.textContent = current + 1;
+            
+            // Randomly update success rate (but keep it high)
+            const successRate = document.getElementById('successRate');
+            const rate = Math.min(100, Math.floor(95 + Math.random() * 5));
+            successRate.textContent = `${rate}%`;
+        }
+        
+        // Helper functions
+        function getRiskColor(risk) {
+            switch(risk) {
+                case 'Low': return '#00ff88';
+                case 'Medium': return '#ffaa00';
+                case 'High': return '#ff4444';
+                case 'Critical': return '#ff00ff';
+                default: return '#aaaaaa';
+            }
+        }
+        
+        function getRandomDevice() {
+            const devices = ['iPhone 13 Pro', 'Samsung Galaxy S22', 'Google Pixel 6', 'Xiaomi Mi 11', 'OnePlus 9', 'Huawei P40'];
+            return devices[Math.floor(Math.random() * devices.length)];
+        }
+        
+        function getRandomVersion() {
+            const versions = ['2.22.10.72', '2.22.9.75', '2.22.8.77', '2.22.7.74', '2.22.6.73'];
+            return versions[Math.floor(Math.random() * versions.length)];
+        }
+        
+        function getRecommendedBug(riskLevel) {
+            if (riskLevel === 'High') {
+                return 'Always Dilzx';
+            } else if (riskLevel === 'Medium') {
+                return 'Unlimited Crash';
+            } else {
+                return 'Force Close WA';
+            }
+        }
+    </script>
+</body>
+</html>
